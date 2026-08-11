@@ -1,163 +1,72 @@
-const pool = require("../config/database");
-const crypto = require("crypto");
+const pool = require('../config/database');
 
-// simple hash helper (for training purposes — not real production security)
-function hashPassword(plainPassword) {
-  return crypto.createHash("sha256").update(plainPassword).digest("hex");
-}
-
-// GET all users
-async function getUsers(req, res) {
+// Get all users (Admin only)
+const getAllUsers = async (req, res, next) => {
   try {
-    const result = await pool.query(`
-      SELECT id, full_name, email, phone, role, is_active, created_at
-      FROM users
-      ORDER BY id DESC
-    `);
-
-    res.status(200).json({
-      success: true,
-      count: result.rows.length,
-      data: result.rows
-    });
+    const result = await pool.query(
+      'SELECT id, full_name, email, phone, role, is_active, created_at FROM users ORDER BY id ASC'
+    );
+    return res.status(200).json({ success: true, data: result.rows });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Failed to retrieve users"
-    });
+    next(error);
   }
-}
+};
 
-// GET single user by ID
-async function getUserById(req, res) {
+// Get single user by ID (Prevent IDOR)
+const getUserById = async (req, res, next) => {
   try {
-    const userId = Number(req.params.id);
+    const targetId = parseInt(req.params.id, 10);
 
-    if (!Number.isInteger(userId) || userId <= 0) {
-      return res.status(400).json({
+    if (isNaN(targetId)) {
+      return res.status(400).json({ success: false, message: 'Invalid User ID format' });
+    }
+
+    // IDOR Protection Check: User can only view their own record unless they are an admin
+    if (req.user.role !== 'admin' && req.user.id !== targetId) {
+      return res.status(403).json({
         success: false,
-        message: "Invalid user ID"
+        message: 'Forbidden. You cannot access another user\'s personal data.'
       });
     }
 
     const result = await pool.query(
-      "SELECT id, full_name, email, phone, role, is_active, created_at FROM users WHERE id = $1",
-      [userId]
+      'SELECT id, full_name, email, phone, role, is_active, created_at FROM users WHERE id = $1',
+      [targetId]
     );
 
     if (result.rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found"
-      });
+      return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    res.status(200).json({ success: true, data: result.rows[0] });
+    return res.status(200).json({ success: true, data: result.rows[0] });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Failed to retrieve user"
-    });
+    next(error);
   }
-}
+};
 
-// CREATE a new user
-async function createUser(req, res) {
+// Update user status (Admin only)
+const updateUserStatus = async (req, res, next) => {
   try {
-    const { full_name, email, phone, password, role } = req.body;
-
-    if (!full_name || !email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "full_name, email and password are required"
-      });
-    }
-
-    if (role && role !== "admin" && role !== "customer") {
-      return res.status(400).json({
-        success: false,
-        message: "role must be either 'admin' or 'customer'"
-      });
-    }
-
-    const password_hash = hashPassword(password);
-
-    const result = await pool.query(`
-      INSERT INTO users (full_name, email, phone, password_hash, role)
-      VALUES ($1, $2, $3, $4, COALESCE($5, 'customer'))
-      RETURNING id, full_name, email, phone, role, is_active, created_at
-    `, [full_name, email, phone || null, password_hash, role]);
-
-    res.status(201).json({
-      success: true,
-      message: "User created successfully",
-      data: result.rows[0]
-    });
-  } catch (error) {
-    if (error.code === "23505") {
-      return res.status(409).json({
-        success: false,
-        message: "Email already exists"
-      });
-    }
-    res.status(500).json({
-      success: false,
-      message: "Failed to create user"
-    });
-  }
-}
-
-// ACTIVATE or DEACTIVATE a user
-async function updateUserStatus(req, res) {
-  try {
-    const userId = Number(req.params.id);
-
-    if (!Number.isInteger(userId) || userId <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid user ID"
-      });
-    }
-
+    const targetId = parseInt(req.params.id, 10);
     const { is_active } = req.body;
 
-    if (typeof is_active !== "boolean") {
-      return res.status(400).json({
-        success: false,
-        message: "is_active must be true or false"
-      });
+    if (isNaN(targetId) || typeof is_active !== 'boolean') {
+      return res.status(400).json({ success: false, message: 'Invalid parameters' });
     }
 
-    const result = await pool.query(`
-      UPDATE users
-      SET is_active = $1
-      WHERE id = $2
-      RETURNING id, full_name, email, phone, role, is_active, created_at
-    `, [is_active, userId]);
+    const result = await pool.query(
+      'UPDATE users SET is_active = $1 WHERE id = $2 RETURNING id, full_name, email, role, is_active',
+      [is_active, targetId]
+    );
 
     if (result.rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found"
-      });
+      return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    res.status(200).json({
-      success: true,
-      message: `User ${is_active ? "activated" : "deactivated"} successfully`,
-      data: result.rows[0]
-    });
+    return res.status(200).json({ success: true, message: 'User status updated', data: result.rows[0] });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Failed to update user status"
-    });
+    next(error);
   }
-}
-
-module.exports = {
-  getUsers,
-  getUserById,
-  createUser,
-  updateUserStatus
 };
+
+module.exports = { getAllUsers, getUserById, updateUserStatus };

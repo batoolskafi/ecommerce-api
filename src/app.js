@@ -1,36 +1,64 @@
-const express = require("express");
-const cors = require("cors");
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 
-const productsRoutes = require("./routes/productsRoutes");
-const categoriesRoutes = require("./routes/categoriesRoutes");
-const usersRoutes = require("./routes/usersRoutes");
-const errorHandler = require("./middleware/errorHandler");
+// Import Routes
+const authRoutes = require('./routes/authRoutes');
+const productsRoutes = require('./routes/productsRoutes');
+const categoriesRoutes = require('./routes/categoriesRoutes');
+const usersRoutes = require('./routes/usersRoutes');
+
+// Import Error Handler
+const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+// 1. Task 9: Security Headers with Helmet
+app.use(helmet());
 
-app.get("/", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "E-commerce API is running"
-  });
+// 2. Task 10: Restricted CORS Policy
+app.use(cors({
+  origin: ['http://localhost:3000', 'http://localhost:5173'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
+// 3. Task 11: Rate Limiting
+const generalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100,
+  message: { success: false, message: 'Too many requests from this IP, please try again later.' }
 });
 
-app.use("/api/products", productsRoutes);
-app.use("/api/categories", categoriesRoutes);
-app.use("/api/users", usersRoutes);
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5,
+  message: { success: false, message: 'Too many login attempts. Please try again after 15 minutes.' }
+});
 
-// Unknown route handler
+// Middleware
+app.use(express.json({ limit: '10kb' })); // Body parser with size limit for DoS protection
+
+// Apply Rate Limiters
+app.use('/api/', generalLimiter);
+app.use('/api/auth/login', loginLimiter);
+
+// 4. Mount Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/products', productsRoutes);
+app.use('/api/categories', categoriesRoutes);
+app.use('/api/users', usersRoutes);
+
+// 5. Task 12: 404 Handler for Undefined Endpoints
 app.use((req, res) => {
   res.status(404).json({
     success: false,
-    message: "API route not found"
+    message: 'Endpoint not found'
   });
 });
 
-// Global error handler (must be last)
+// 6. Task 12: Global Centralized Error Handler
 app.use(errorHandler);
 
 module.exports = app;

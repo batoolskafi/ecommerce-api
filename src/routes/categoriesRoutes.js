@@ -1,16 +1,15 @@
-const express = require("express");
-const {
-  getCategories,
-  getCategoryById,
-  createCategory,
-  updateCategory
-} = require("../controllers/categoriesController");
-
+const express = require('express');
 const router = express.Router();
+const categoriesController = require('../controllers/categoriesController');
+const authenticateToken = require('../middleware/authenticate');
+const requireRole = require('../middleware/authorize');
 
-router.get("/", getCategories);
-router.get("/:id", getCategoryById);
-router.post("/", createCategory);
-router.put("/:id", updateCategory);
+// Public routes
+router.get('/', categoriesController.getAllCategories);
+router.get('/:id', categoriesController.getCategoryById);
+
+// Admin-only routes
+router.post('/', authenticateToken, requireRole('admin'), categoriesController.createCategory);
+router.put('/:id', authenticateToken, requireRole('admin'), categoriesController.updateCategory);
 
 module.exports = router;

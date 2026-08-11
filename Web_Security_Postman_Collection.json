@@ -1,0 +1,327 @@
+{
+	"info": {
+		"name": "E-Commerce Web Security Tests",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Register New User (201)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"full_name\": \"Test Admin\",\n  \"email\": \"admin@example.com\",\n  \"password\": \"AdminPassword123\",\n  \"role\": \"admin\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/auth/register", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "auth", "register"]}
+			}
+		},
+		{
+			"name": "2. Register Duplicate Email (409)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"full_name\": \"Duplicate Admin\",\n  \"email\": \"admin@example.com\",\n  \"password\": \"AdminPassword123\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/auth/register", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "auth", "register"]}
+			}
+		},
+		{
+			"name": "3. Valid Login (200)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"AdminPassword123\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/auth/login", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "auth", "login"]}
+			}
+		},
+		{
+			"name": "4. Login Wrong Password (401)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"WrongPassword\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/auth/login", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "auth", "login"]}
+			}
+		},
+		{
+			"name": "5. Access Protected Route Without Token (401)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {"raw": "http://localhost:3000/api/auth/me", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "auth", "me"]}
+			}
+		},
+		{
+			"name": "6. Access Protected Route Invalid Token (401)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {"raw": "http://localhost:3000/api/auth/me", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "auth", "me"]}
+			}
+		},
+		{
+			"name": "7. Customer Try Add Product (403)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"category_id\": 1,\n  \"name\": \"Test Item\",\n  \"price\": 10,\n  \"stock_quantity\": 5,\n  \"sku\": \"TEST-001\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/products", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "products"]}
+			}
+		},
+		{
+			"name": "8. Admin Add Product (201)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"category_id\": 1,\n  \"name\": \"Gaming Mouse\",\n  \"description\": \"RGB Mouse\",\n  \"price\": 25.5,\n  \"stock_quantity\": 20,\n  \"sku\": \"GM-MOUSE-001\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/products", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "products"]}
+			}
+		},
+		{
+			"name": "9. Add Product Negative Price (400)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"category_id\": 1,\n  \"name\": \"Invalid Item\",\n  \"price\": -50,\n  \"stock_quantity\": 10,\n  \"sku\": \"INV-001\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/products", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "products"]}
+			}
+		},
+		{
+			"name": "10. Invalid Email / Incomplete JSON (400)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"full_name\": \"User\",\n  \"email\": \"invalid-email-format\",\n  \"password\": \"123\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/auth/register", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "auth", "register"]}
+			}
+		},
+		{
+			"name": "11. IDOR Prevention Test (403)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {"raw": "http://localhost:3000/api/users/999", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "users", "999"]}
+			}
+		},
+		{
+			"name": "12. Exceed Login Rate Limit (429)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"WrongPass\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/auth/login", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "auth", "login"]}
+			}
+		},
+		{
+			"name": "13. Unknown Endpoint (404)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {"raw": "http://localhost:3000/api/non-existing-route", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "non-existing-route"]}
+			}
+		},
+		{
+			"name": "14. Check password_hash Omitted (200)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {"raw": "http://localhost:3000/api/users", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "users"]}
+			}
+		},
+		{
+			"name": "15. Check Helmet Security Headers",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {"raw": "http://localhost:3000/api/products", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "products"]}
+			}
+		}
+	]
+}{
+	"info": {
+		"name": "E-Commerce Web Security Tests",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Register New User (201)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"full_name\": \"Test Admin\",\n  \"email\": \"admin@example.com\",\n  \"password\": \"AdminPassword123\",\n  \"role\": \"admin\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/auth/register", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "auth", "register"]}
+			}
+		},
+		{
+			"name": "2. Register Duplicate Email (409)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"full_name\": \"Duplicate Admin\",\n  \"email\": \"admin@example.com\",\n  \"password\": \"AdminPassword123\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/auth/register", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "auth", "register"]}
+			}
+		},
+		{
+			"name": "3. Valid Login (200)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"AdminPassword123\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/auth/login", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "auth", "login"]}
+			}
+		},
+		{
+			"name": "4. Login Wrong Password (401)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"WrongPassword\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/auth/login", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "auth", "login"]}
+			}
+		},
+		{
+			"name": "5. Access Protected Route Without Token (401)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {"raw": "http://localhost:3000/api/auth/me", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "auth", "me"]}
+			}
+		},
+		{
+			"name": "6. Access Protected Route Invalid Token (401)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {"raw": "http://localhost:3000/api/auth/me", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "auth", "me"]}
+			}
+		},
+		{
+			"name": "7. Customer Try Add Product (403)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"category_id\": 1,\n  \"name\": \"Test Item\",\n  \"price\": 10,\n  \"stock_quantity\": 5,\n  \"sku\": \"TEST-001\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/products", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "products"]}
+			}
+		},
+		{
+			"name": "8. Admin Add Product (201)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"category_id\": 1,\n  \"name\": \"Gaming Mouse\",\n  \"description\": \"RGB Mouse\",\n  \"price\": 25.5,\n  \"stock_quantity\": 20,\n  \"sku\": \"GM-MOUSE-001\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/products", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "products"]}
+			}
+		},
+		{
+			"name": "9. Add Product Negative Price (400)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"category_id\": 1,\n  \"name\": \"Invalid Item\",\n  \"price\": -50,\n  \"stock_quantity\": 10,\n  \"sku\": \"INV-001\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/products", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "products"]}
+			}
+		},
+		{
+			"name": "10. Invalid Email / Incomplete JSON (400)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"full_name\": \"User\",\n  \"email\": \"invalid-email-format\",\n  \"password\": \"123\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/auth/register", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "auth", "register"]}
+			}
+		},
+		{
+			"name": "11. IDOR Prevention Test (403)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {"raw": "http://localhost:3000/api/users/999", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "users", "999"]}
+			}
+		},
+		{
+			"name": "12. Exceed Login Rate Limit (429)",
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"WrongPass\"\n}"
+				},
+				"url": {"raw": "http://localhost:3000/api/auth/login", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "auth", "login"]}
+			}
+		},
+		{
+			"name": "13. Unknown Endpoint (404)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {"raw": "http://localhost:3000/api/non-existing-route", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "non-existing-route"]}
+			}
+		},
+		{
+			"name": "14. Check password_hash Omitted (200)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {"raw": "http://localhost:3000/api/users", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "users"]}
+			}
+		},
+		{
+			"name": "15. Check Helmet Security Headers",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {"raw": "http://localhost:3000/api/products", "protocol": "http", "host": ["localhost"], "port": "3000", "path": ["api", "products"]}
+			}
+		}
+	]
+}
