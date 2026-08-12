@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const { securityLog, SECURITY_EVENTS } = require('../utils/securityLogger');
 
 // Get All Categories
 const getAllCategories = async (req, res, next) => {
@@ -47,6 +48,11 @@ const createCategory = async (req, res, next) => {
       [name, description || null]
     );
 
+    securityLog(SECURITY_EVENTS.ADMIN_ACTION, req, {
+      action: 'CREATE_CATEGORY',
+      categoryId: result.rows[0].id
+    });
+
     return res.status(201).json({
       success: true,
       message: 'Category created successfully',
@@ -75,6 +81,8 @@ const updateCategory = async (req, res, next) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Category not found' });
     }
+
+    securityLog(SECURITY_EVENTS.ADMIN_ACTION, req, { action: 'UPDATE_CATEGORY', categoryId });
 
     return res.status(200).json({
       success: true,

@@ -1,2 +1,4 @@
 node_modules
 .env
+# Newman run output — regenerate with: npm run test:security
+test-reports/

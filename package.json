@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "nodemon src/server.js"
+    "dev": "nodemon src/server.js",
+    "test:security": "newman run \"Web_Security_Postman_Collection.json\"",
+    "test:report": "newman run \"Web_Security_Postman_Collection.json\" -r cli,htmlextra --reporter-htmlextra-export test-reports/newman-report.html"
   },
   "keywords": [],
   "author": "",

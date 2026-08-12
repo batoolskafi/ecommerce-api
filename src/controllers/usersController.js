@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const { securityLog, SECURITY_EVENTS } = require('../utils/securityLogger');
 
 // Get all users (Admin only)
 const getAllUsers = async (req, res, next) => {
@@ -21,8 +22,11 @@ const getUserById = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Invalid User ID format' });
     }
 
-    // IDOR Protection Check: User can only view their own record unless they are an admin
+    // IDOR Protection Check: User can only view their own record unless they
+    // are an admin. req.user.id is normalised to a Number in authenticate(),
+    // so this comparison holds whether users.id is SERIAL or BIGSERIAL.
     if (req.user.role !== 'admin' && req.user.id !== targetId) {
+      securityLog(SECURITY_EVENTS.IDOR_ATTEMPT, req, { resource: 'user', targetId });
       return res.status(403).json({
         success: false,
         message: 'Forbidden. You cannot access another user\'s personal data.'
@@ -62,6 +66,12 @@ const updateUserStatus = async (req, res, next) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
+
+    securityLog(SECURITY_EVENTS.ADMIN_ACTION, req, {
+      action: 'UPDATE_USER_STATUS',
+      targetUserId: targetId,
+      isActive: is_active
+    });
 
     return res.status(200).json({ success: true, message: 'User status updated', data: result.rows[0] });
   } catch (error) {

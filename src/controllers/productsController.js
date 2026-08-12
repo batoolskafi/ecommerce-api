@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const { securityLog, SECURITY_EVENTS } = require('../utils/securityLogger');
 
 // 1. Get All Products
 const getAllProducts = async (req, res, next) => {
@@ -61,6 +62,11 @@ const createProduct = async (req, res, next) => {
       [category_id, name, description || null, price, stock_quantity, sku]
     );
 
+    securityLog(SECURITY_EVENTS.ADMIN_ACTION, req, {
+      action: 'CREATE_PRODUCT',
+      productId: result.rows[0].id
+    });
+
     return res.status(201).json({
       success: true,
       message: 'Product created successfully',
@@ -93,6 +99,8 @@ const updateProduct = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
 
+    securityLog(SECURITY_EVENTS.ADMIN_ACTION, req, { action: 'UPDATE_PRODUCT', productId });
+
     return res.status(200).json({
       success: true,
       message: 'Product updated successfully',
@@ -119,6 +127,8 @@ const deactivateProduct = async (req, res, next) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
+
+    securityLog(SECURITY_EVENTS.ADMIN_ACTION, req, { action: 'DEACTIVATE_PRODUCT', productId });
 
     return res.status(200).json({
       success: true,

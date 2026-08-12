@@ -10,10 +10,17 @@ const registerValidation = [
     .isEmail().withMessage('Please provide a valid email address')
     .normalizeEmail(),
   body('password')
-    .isLength({ min: 6 }).withMessage('Password must be at least 6 characters long'),
+    .isLength({ min: 8 }).withMessage('Password must be at least 8 characters long')
+    .isLength({ max: 72 }).withMessage('Password must be at most 72 characters'),
+  body('phone')
+    .optional({ nullable: true })
+    .trim()
+    .isLength({ max: 30 }).withMessage('Phone too long'),
+  // SECURITY: "role" is intentionally rejected here. Public self-registration
+  // must never let a caller choose their own role, otherwise anyone can
+  // create an admin account and bypass every authorization check.
   body('role')
-    .optional()
-    .isIn(['customer', 'admin']).withMessage('Role must be customer or admin')
+    .not().exists().withMessage('role cannot be set during registration')
 ];
 
 const loginValidation = [
